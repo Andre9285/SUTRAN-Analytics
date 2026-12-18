@@ -1,0 +1,600 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SUTRAN Analytics</title>
+
+    <!-- CSS principal -->
+    <link rel="stylesheet" href="estilos.css">
+
+    <!-- CSS de Leaflet -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>SA</span>
+            <div>
+                <h2>SUTRAN</h2>
+                <small>ANALYTICS</small>
+            </div>
+        </div>
+
+        <p class="menu-title">MENÚ PRINCIPAL</p>
+
+        <nav>
+            <a href="#" class="menu-link active" data-page="dashboard">▦ Dashboard</a>
+            <a href="#" class="menu-link" data-page="consultas">⌕ Consultas</a>
+            <a href="#" class="menu-link" data-page="geografico">⌖ Análisis geográfico</a>
+            <a href="#" class="menu-link" data-page="estadisticas">▥ Estadísticas</a>
+            <a href="#" class="menu-link" data-page="machine">◈ Machine Learning</a>
+            <a href="#" class="menu-link" data-page="datos">▤ Datos CSV</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            Proyecto académico<br>
+            Datos SUTRAN 2019-2021
+        </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="content">
+
+        <header class="topbar">
+            <div>
+                <h1 id="page-title">Dashboard</h1>
+                <p>Análisis de excesos de velocidad en el Perú</p>
+            </div>
+
+            <div class="status">
+                <span class="status-dot"></span>
+                Sistema de análisis
+            </div>
+        </header>
+
+        <!-- MENSAJES -->
+        <div id="loading" class="message">
+            Cargando archivo CSV...
+        </div>
+
+        <div id="error" class="message error hidden"></div>
+
+        <!-- 1. DASHBOARD -->
+        <section id="dashboard" class="page">
+
+            <div class="welcome">
+                <div>
+                    <h2>Panel general</h2>
+                    <p>Resumen de las detecciones registradas por SUTRAN.</p>
+                </div>
+                <span class="tag">Periodo 2019 - 2021</span>
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <span>Total de registros</span>
+                    <h2 id="total-registros">-</h2>
+                    <small>Detecciones analizadas</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Regiones registradas</span>
+                    <h2 id="total-regiones">-</h2>
+                    <small>Regiones del Perú</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Exceso promedio</span>
+                    <h2 id="exceso-promedio">-</h2>
+                    <small>Km/h sobre el límite</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Velocidad máxima</span>
+                    <h2 id="velocidad-maxima">-</h2>
+                    <small>Km/h detectados</small>
+                </article>
+
+            </div>
+
+            <div class="charts-grid">
+
+                <article class="panel">
+                    <h3>Detecciones por región</h3>
+                    <p>Distribución de los registros geográficos.</p>
+                    <div class="chart-container">
+                        <canvas id="grafico-regiones"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <h3>Distribución de niveles de exceso</h3>
+                    <p>Clasificación estadística de los registros.</p>
+                    <div class="chart-container">
+                        <canvas id="grafico-niveles"></canvas>
+                    </div>
+                </article>
+
+            </div>
+
+            <article class="panel">
+                <h3>Primeros registros del archivo</h3>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Región</th>
+                                <th>Carretera</th>
+                                <th>Límite</th>
+                                <th>Detectada</th>
+                                <th>Exceso</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-inicio"></tbody>
+                    </table>
+                </div>
+            </article>
+
+        </section>
+
+        <!-- 2. CONSULTAS -->
+        <section id="consultas" class="page hidden">
+
+            <div class="welcome">
+                <div>
+                    <h2>Consultas de registros</h2>
+                    <p>Busca detecciones utilizando diferentes criterios.</p>
+                </div>
+            </div>
+
+            <article class="panel">
+                <h3>Filtros de búsqueda</h3>
+
+                <div class="filters-grid">
+
+                    <div>
+                        <label for="filtro-region">Región</label>
+                        <select id="filtro-region">
+                            <option value="">Todas las regiones</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="filtro-carretera">Carretera</label>
+                        <select id="filtro-carretera">
+                            <option value="">Todas las carreteras</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="filtro-nivel">Nivel de exceso</label>
+                        <select id="filtro-nivel">
+                            <option value="">Todos los niveles</option>
+                            <option value="BAJO">BAJO</option>
+                            <option value="MEDIO">MEDIO</option>
+                            <option value="ALTO">ALTO</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="filtro-fecha-desde">Fecha desde</label>
+                        <input type="date" id="filtro-fecha-desde">
+                    </div>
+
+                    <div>
+                        <label for="filtro-fecha-hasta">Fecha hasta</label>
+                        <input type="date" id="filtro-fecha-hasta">
+                    </div>
+
+                    <div>
+                        <label for="filtro-exceso">Exceso mínimo (km/h)</label>
+                        <input type="number" id="filtro-exceso" min="0" placeholder="Ej. 20">
+                    </div>
+
+                </div>
+
+                <div class="filter-actions">
+                    <button id="btn-buscar" class="btn-primary">Buscar registros</button>
+                    <button id="btn-limpiar" class="btn-secondary">Limpiar filtros</button>
+                </div>
+            </article>
+
+            <article class="panel">
+
+                <div class="section-heading">
+                    <div>
+                        <h3>Resultados de búsqueda</h3>
+                        <p id="cantidad-resultados">Realiza una consulta.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>N.º</th>
+                                <th>Fecha</th>
+                                <th>Región</th>
+                                <th>Carretera</th>
+                                <th>Límite</th>
+                                <th>Velocidad</th>
+                                <th>Exceso</th>
+                                <th>Nivel</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-consultas"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="pagina-anterior" class="btn-secondary">Anterior</button>
+                    <span id="pagina-actual">Página 1</span>
+                    <button id="pagina-siguiente" class="btn-secondary">Siguiente</button>
+                </div>
+
+                <button id="btn-exportar-consultas" class="btn-primary">
+                    Descargar resultados CSV
+                </button>
+
+            </article>
+
+        </section>
+
+        <!-- 3. ANÁLISIS GEOGRÁFICO -->
+        <section id="geografico" class="page hidden">
+
+            <div class="welcome">
+                <div>
+                    <h2>Análisis geográfico</h2>
+                    <p>Ubicación de las detecciones según sus coordenadas.</p>
+                </div>
+            </div>
+
+            <article class="panel">
+                <h3>Mapa de detecciones de velocidad</h3>
+                <p>
+                    Visualización de los puntos registrados por los
+                    cinemómetros de SUTRAN.
+                </p>
+
+                <div class="map-info">
+                    <span>Ubicaciones geográficas del conjunto de datos</span>
+                    <span id="total-puntos-mapa">Preparando mapa...</span>
+                </div>
+
+                <div id="mapa-peru"></div>
+
+                <p class="map-note">
+                    Las ubicaciones representan registros del conjunto
+                    de datos, no necesariamente la ubicación actual
+                    de los equipos.
+                </p>
+            </article>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <span>Latitud mínima</span>
+                    <h2 id="latitud-minima">-</h2>
+                </article>
+
+                <article class="stat-card">
+                    <span>Latitud máxima</span>
+                    <h2 id="latitud-maxima">-</h2>
+                </article>
+
+                <article class="stat-card">
+                    <span>Longitud mínima</span>
+                    <h2 id="longitud-minima">-</h2>
+                </article>
+
+                <article class="stat-card">
+                    <span>Longitud máxima</span>
+                    <h2 id="longitud-maxima">-</h2>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- 4. ESTADÍSTICAS -->
+        <section id="estadisticas" class="page hidden">
+
+            <div class="welcome">
+                <div>
+                    <h2>Análisis estadístico</h2>
+                    <p>Comportamiento de las detecciones de velocidad.</p>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+
+                <article class="panel">
+                    <h3>Detecciones por carretera</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-carreteras"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <h3>Velocidad promedio por región</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-velocidades"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <h3>Distribución de excesos de velocidad</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-excesos"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <h3>Promedio de exceso por carretera</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-promedio-carretera"></canvas>
+                    </div>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- 5. MACHINE LEARNING -->
+        <section id="machine" class="page hidden">
+
+            <div class="welcome">
+                <div>
+                    <h2>Machine Learning</h2>
+                    <p>Resultados de los modelos desarrollados en el proyecto.</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+                    <span>K-Means</span>
+                    <h2>0.7348</h2>
+                    <small>Silhouette (muestra de 5,000)</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>AGNES</span>
+                    <h2>0.7361</h2>
+                    <small>Silhouette (muestra de 2,500)</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>KNN</span>
+                    <h2>52.37%</h2>
+                    <small>Accuracy</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>KNN</span>
+                    <h2>0.5000</h2>
+                    <small>F1 macro</small>
+                </article>
+
+            </div>
+
+            <article class="panel">
+                <h3>Comparación de modelos</h3>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Modelo</th>
+                                <th>Técnica</th>
+                                <th>Métrica</th>
+                                <th>Resultado</th>
+                                <th>Interpretación</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>K-Means</td>
+                                <td>Agrupamiento</td>
+                                <td>Silhouette</td>
+                                <td>0.7348</td>
+                                <td>Buena separación espacial en la muestra evaluada.</td>
+                            </tr>
+
+                            <tr>
+                                <td>AGNES</td>
+                                <td>Jerárquico</td>
+                                <td>Silhouette</td>
+                                <td>0.7361</td>
+                                <td>Buena separación espacial en la muestra evaluada.</td>
+                            </tr>
+
+                            <tr>
+                                <td>KNN</td>
+                                <td>Clasificación</td>
+                                <td>Accuracy</td>
+                                <td>0.5237</td>
+                                <td>Capacidad predictiva moderada.</td>
+                            </tr>
+
+                            <tr>
+                                <td>KNN</td>
+                                <td>Clasificación</td>
+                                <td>F1 macro</td>
+                                <td>0.5000</td>
+                                <td>Rendimiento desigual entre clases.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="map-note">
+                    Las métricas corresponden a los experimentos realizados
+                    previamente. No se están ejecutando nuevamente los
+                    modelos desde esta página.
+                </p>
+            </article>
+
+            <div class="charts-grid">
+
+                <article class="panel">
+                    <h3>Comparación de métricas</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-modelos"></canvas>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <h3>Resultados de KNN</h3>
+                    <div class="chart-container">
+                        <canvas id="grafico-knn"></canvas>
+                    </div>
+                </article>
+
+            </div>
+
+            <article class="panel">
+                <h3>Interpretación de los resultados</h3>
+
+                <p>
+                    K-Means y AGNES identificaron agrupamientos espaciales
+                    con valores de Silhouette similares. Esto no significa
+                    que los grupos representen directamente niveles de
+                    riesgo vial.
+                </p>
+
+                <p>
+                    KNN obtuvo una exactitud de 52.37% y un F1 macro de
+                    0.5000. Su rendimiento muestra limitaciones para
+                    distinguir las categorías de exceso de velocidad.
+                </p>
+            </article>
+
+        </section>
+
+        <!-- 6. EXPLORADOR DE DATOS CSV -->
+        <section id="datos" class="page hidden">
+
+            <div class="welcome">
+                <div>
+                    <h2>Explorador de datos CSV</h2>
+                    <p>Consulta los registros originales del conjunto de datos.</p>
+                </div>
+            </div>
+
+            <article class="panel">
+                <h3>Información del archivo</h3>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <span>Total de registros</span>
+                        <h2 id="datos-total">-</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Total de columnas</span>
+                        <h2 id="datos-columnas">-</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Fuente</span>
+                        <h2>SUTRAN</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Periodo</span>
+                        <h2>2019-2021</h2>
+                    </div>
+
+                </div>
+
+                <p id="estado-csv">Esperando la carga del archivo...</p>
+            </article>
+
+            <article class="panel">
+                <h3>Buscar dentro de los registros</h3>
+
+                <div class="search-box">
+                    <input
+                        type="text"
+                        id="buscar-dato"
+                        placeholder="Buscar región, carretera o número de detección..."
+                    >
+
+                    <button id="btn-buscar-dato" class="btn-primary">
+                        Buscar
+                    </button>
+                </div>
+
+                <p id="cantidad-datos">Mostrando registros.</p>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>N.º detección</th>
+                                <th>Fecha</th>
+                                <th>Región</th>
+                                <th>Carretera</th>
+                                <th>Latitud</th>
+                                <th>Longitud</th>
+                                <th>Límite</th>
+                                <th>Velocidad</th>
+                                <th>Fecha de corte</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tabla-datos"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="datos-anterior" class="btn-secondary">Anterior</button>
+                    <span id="datos-pagina">Página 1</span>
+                    <button id="datos-siguiente" class="btn-secondary">Siguiente</button>
+                </div>
+
+                <button id="btn-descargar-csv" class="btn-primary">
+                    Descargar CSV completo
+                </button>
+            </article>
+
+        </section>
+
+        <!-- PIE DE PÁGINA -->
+        <footer>
+            SUTRAN ANALYTICS | Proyecto académico de Machine Learning
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- LIBRERÍAS JAVASCRIPT -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- JAVASCRIPT PRINCIPAL -->
+<script src="script.js"></script>
+
+</body>
+</html>
